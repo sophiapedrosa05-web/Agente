@@ -55,13 +55,13 @@ def load_settings(env_path: str | Path | None = None) -> Settings:
             raise ValueError(f"Variable de entorno requerida: {key}")
         return val
 
-    recipients_raw = env("EMAIL_RECIPIENTS", "")
+    recipients_raw = env("EMAIL_RECIPIENTS", "joseyague@tec.mx")
     recipients = [r.strip() for r in recipients_raw.split(",") if r.strip()]
 
     return Settings(
-        llm_base_url=env("LLM_BASE_URL"),
+        llm_base_url=env("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai"),
         llm_api_key=env("LLM_API_KEY"),
-        llm_model=env("LLM_MODEL"),
+        llm_model=env("LLM_MODEL", "gemini-1.5-flash"),
         gdrive_key_path=Path(env("GDRIVE_SERVICE_ACCOUNT_KEY", "credentials/service_account.json")),
         gdrive_folder_id=env("GDRIVE_FOLDER_ID", ""),
         data_dir=Path(env("DATA_DIR", "data/current")),

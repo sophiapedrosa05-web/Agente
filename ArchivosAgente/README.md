@@ -13,6 +13,7 @@ Agente de IA que analiza datos de produccion de una embotelladora (3 CSVs desde 
   - [Variables de SMTP](#variables-de-smtp)
   - [Variables del Agente](#variables-del-agente)
 - [Estructura de Datos](#estructura-de-datos)
+- [Puesta en Marcha Paso a Paso](#puesta-en-marcha-paso-a-paso)
 - [Ejecucion Manual](#ejecucion-manual)
 - [Ejecucion Automatica (macOS)](#ejecucion-automatica-macos)
 - [Arquitectura](#arquitectura)
@@ -147,21 +148,28 @@ LLM_MODEL=gpt-4o-mini
 LLM_BASE_URL=https://api.groq.com/openai/v1
 LLM_API_KEY=gsk_...
 LLM_MODEL=llama-3.1-70b-versatile
+
+# Gemini (Google AI Studio, OpenAI-compatible)
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_API_KEY=AIza...
+LLM_MODEL=gemini-1.5-flash
 ```
 
 > Si usas Ollama, asegurate de que el modelo este descargado: `ollama pull llama3.1:8b`
+
+> Si usas Gemini, la API key se genera en Google AI Studio y se coloca en `LLM_API_KEY`.
 
 ### Variables de SMTP
 
 | Variable | Descripcion | Ejemplo |
 |---|---|---|
-| `SMTP_HOST` | Servidor SMTP | `smtp.gmail.com` |
+| `SMTP_HOST` | Servidor SMTP | `smtp.office365.com` |
 | `SMTP_PORT` | Puerto SMTP | `587` |
 | `SMTP_USE_TLS` | Usar TLS (true/false) | `true` |
-| `SMTP_USER` | Usuario SMTP | `tu-correo@gmail.com` |
+| `SMTP_USER` | Usuario SMTP | `A01782364@tec.mx` |
 | `SMTP_PASSWORD` | Contrasena o App Password | `abcd efgh ijkl mnop` |
-| `EMAIL_FROM` | Direccion del remitente | `tu-correo@gmail.com` |
-| `EMAIL_RECIPIENTS` | Destinatarios separados por comas | `jefe@empresa.com,supervisor@empresa.com` |
+| `EMAIL_FROM` | Direccion del remitente | `A01782364@tec.mx` |
+| `EMAIL_RECIPIENTS` | Destinatarios separados por comas | `joseyague@tec.mx` |
 | `EMAIL_SUBJECT_PREFIX` | Prefijo del asunto del correo | `[Analyst] Reporte Semanal de Llenadoras` |
 
 **Configurar Gmail con App Password:**
@@ -223,6 +231,60 @@ Mismo formato que la tabla semanal pero con datos de todo el anio, agrupados por
 
 - `weekly_cajas.Machine Name` = `weekly_downtime.Llenadora` = `annual.Llenadora`
 - `weekly_cajas.Plant` = `weekly_downtime.Planta` = `annual.Planta`
+
+## Puesta en Marcha Paso a Paso
+
+Si quieres dejarlo funcionando en tu computadora aunque aun te falte info final de Drive o correo, usa este orden:
+
+1. **Instala y prepara el proyecto**
+   ```bash
+   git clone <url-del-repo> analyst-agent
+   cd analyst-agent/ArchivosAgente
+   uv sync
+   cp .env.example .env
+   ```
+
+2. **Configura primero lo minimo para que arranque** (aunque sea en modo pruebas)
+   - En `.env` llena al menos:
+     - `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`
+     - `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_RECIPIENTS`
+   - Si todavia no tienes Drive listo, deja `GDRIVE_FOLDER_ID=` vacio y usa CSVs locales.
+
+3. **Prueba solo datos locales (sin Drive)**
+   - Crea `data/current` y copia ahi estos 3 archivos con **nombre exacto**:
+     - `TABLADEVINCULACIONANUAL.csv`
+     - `TABLADEVINCULACIONCONAGENTE.csv`
+     - `TABLADEVINCULACIONCONAGENTECAJAS.csv`
+
+4. **Haz una ejecucion manual end-to-end**
+   ```bash
+   uv run python -m analyst.main
+   ```
+   - Debes ver en logs: `Analyst Agent finalizado exitosamente`.
+
+5. **Confirma envio de correo**
+   - Primero usa tu propio correo en `EMAIL_RECIPIENTS` para no spamear al equipo.
+   - Si falla SMTP, revisa App Password, host y puerto (seccion de SMTP).
+
+6. **Activa Google Drive cuando ya tengas el acceso completo**
+   - Guarda la key en `credentials/service_account.json`.
+   - Completa `GDRIVE_FOLDER_ID` en `.env`.
+   - Comparte la carpeta de Drive con el email de la Service Account.
+
+7. **Programa el envio semanal automatico (macOS)**
+   ```bash
+   ./scripts/install_schedule.sh
+   launchctl list | grep analyst
+   ```
+   - Por defecto corre los lunes a las 11:50.
+   - Cambia dia/hora editando `schedules/com.analyst.agent.plist` y reinstala.
+
+8. **Checklist final de produccion**
+   - [ ] El comando manual corre sin errores.
+   - [ ] Llega el correo de prueba.
+   - [ ] `launchctl list | grep analyst` muestra `com.analyst.agent`.
+   - [ ] `logs/analyst.log` muestra una corrida semanal exitosa.
+   - [ ] La carpeta mas reciente de Drive contiene los 3 CSVs.
 
 ## Ejecucion Manual
 
